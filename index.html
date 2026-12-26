@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>Assistent</title>
+<style>
+:root { color-scheme: dark; --bg:#0c0c0d; --panel:#1c1c1d; --tile:#000; --line:#363639; --ink:#f5f5f3; --mute:#adadb0; --l1:#6da2d8; --l2:#a68dda; --l3:#62b5aa; --insp:#e39a5f; --res:#d68db3; --hd:#83a980; --bad:#e8736a; }
+* { box-sizing: border-box; margin: 0; min-width: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 18px 24px; }
+.app { max-width: 1280px; margin: auto; display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 18px 20px; }
+@media (min-width: 901px) { .app { height: calc(100vh - 36px); grid-template-rows: auto minmax(0, 1fr); } .panel { overflow-y: auto; } }
+@media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr); } }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; }
+h1 { font-size: 34px; line-height: 1.05; }
+h1 small { display: block; font-size: 15px; font-weight: 400; color: var(--mute); margin-top: 4px; }
+dl { display: flex; gap: 26px; margin-left: auto; }
+dl div { display: flex; flex-direction: column-reverse; text-align: center; }
+dd { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; }
+dt { font-size: 13px; color: var(--mute); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+h2 { font-size: 20px; line-height: 1.25; }
+h3 { font-size: 17px; margin: 26px 0 8px; }
+h3:first-child { margin-top: 0; }
+.head { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 7px; }
+.head span { color: var(--mute); font-size: 15px; }
+.mute { color: var(--mute); }
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 12px; min-height: 44px; padding: 8px 16px; }
+button:hover { border-color: #77777c; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.solid { background: var(--ink); color: #111; border-color: var(--ink); font-weight: 600; }
+.solid:hover { background: #fff; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 10px; }
+.tile { position: relative; overflow: hidden; background: var(--tile); border-color: transparent; border-radius: 14px; height: 68px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; color: var(--mute); }
+svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.tile svg { color: var(--c); }
+.tile[aria-pressed=true] { background: transparent; border: 1px dashed #55555a; }
+.tile[aria-pressed=true] svg { opacity: .3; }
+.tile[aria-pressed=true]::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .75;
+  background: linear-gradient(to top right, transparent calc(50% - 1.2px), var(--c) 50%, transparent calc(50% + 1.2px)), linear-gradient(to bottom right, transparent calc(50% - 1.2px), var(--c) 50%, transparent calc(50% + 1.2px)); }
+
+.hp { display: flex; align-items: baseline; gap: 8px; }
+.hp b { font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; }
+.hp span { color: var(--mute); font-size: 18px; }
+.bar { height: 8px; border-radius: 4px; background: #000; margin: 10px 0 12px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--hd); transition: width .2s; }
+.low .bar i { background: var(--bad); } .low .hp b { color: var(--bad); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row input { width: 92px; background: #000; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 18px; }
+.row button { flex: 1; }
+.box { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 14px; }
+.box.on { border-color: var(--l2); } .box.alarm { border-color: var(--bad); }
+.box p + .row { margin-top: 10px; }
+.box.on { display: flex; align-items: center; gap: 12px; } .box.on p { flex: 1; line-height: 1.35; } .box.on .row { margin: 0; flex-direction: column; }
+.rest { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: sticky; bottom: -20px; z-index: 2; margin: 16px -20px -20px; padding: 12px 20px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+.rest button { display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 24px; padding-inline: 8px; }
+.rest svg { width: 20px; height: 20px; }
+
+nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-bottom: 20px; background: #000; border-radius: 14px; padding: 5px; position: sticky; top: 0; z-index: 2; box-shadow: 0 0 0 20px var(--panel); }
+nav button { border-color: transparent; color: var(--mute); }
+nav button[aria-selected=true] { background: #333336; color: var(--ink); font-weight: 600; }
+
+details { border-top: 1px solid var(--line); }
+details:last-child { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; list-style: none; padding: 11px 28px 11px 0; position: relative; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; position: absolute; right: 6px; top: 19px; width: 8px; height: 8px; border: solid var(--mute); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+[open] > summary::after { transform: rotate(-135deg); top: 23px; }
+summary b { font-size: 17px; }
+summary em { font-style: normal; color: var(--mute); font-size: 14px; margin-left: 8px; }
+summary p { color: var(--mute); }
+.in { padding: 2px 0 18px; max-width: 70ch; }
+.in > * + * { margin-top: 10px; }
+.in ol { padding-left: 22px; } .in li + li { margin-top: 4px; }
+.tag { display: inline-block; font-size: 13px; line-height: 20px; padding: 0 8px; border-radius: 6px; margin-left: 8px; background: #333336; }
+.tag.k { background: var(--l2); color: #14101f; font-weight: 600; } .tag.b { background: var(--insp); color: #22130a; font-weight: 600; } .tag.re { background: var(--l1); color: #0d1a28; font-weight: 600; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; font-size: 15px; }
+.facts span { color: var(--mute); }
+.tip { background: #000; border-radius: 10px; padding: 9px 13px; }
+.when button { display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 6px; }
+.when button:hover { background: #29292b; }
+.when b { font-weight: 600; } .when span { color: var(--mute); }
+.skills { columns: 2; column-gap: 28px; }
+.skills > div { break-inside: avoid; margin-bottom: 20px; }
+.sk { display: grid; grid-template-columns: 1fr auto; border-top: 1px solid var(--line); padding: 6px 0; }
+.sk b { font-variant-numeric: tabular-nums; } .sk small { grid-column: 1 / -1; color: var(--mute); font-size: 14px; }
+.sk.on b, .sk.on span { color: var(--insp); font-weight: 700; }
+#find { width: 100%; background: #000; border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; margin-bottom: 20px; }
+#toast { position: fixed; right: max(40px, 50vw - 620px); bottom: 34px; width: max-content; max-width: min(560px, 50vw); background: #f5f5f3; color: #111; border-radius: 14px; padding: 10px 12px 10px 18px; display: flex; align-items: center; gap: 16px; box-shadow: 0 8px 30px #000a; }
+#toast button { flex: none; border-color: #0004; min-height: 36px; padding: 4px 12px; font-weight: 600; }
+button { touch-action: manipulation; }
+@media (max-width: 900px) { dl { flex-wrap: wrap; gap: 10px 22px; margin-left: 0; } }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header><h1 id="name"></h1><dl id="stats"></dl><button id="undo" type="button">Rückgängig</button></header>
+  <section class="panel" id="status" aria-label="Verbrauch"></section>
+  <main class="panel">
+    <nav role="tablist" aria-label="Nachschlagen">
+      <button type="button" role="tab" data-tab="zug">Mein Zug</button>
+      <button type="button" role="tab" data-tab="zauber">Zauber</button>
+      <button type="button" role="tab" data-tab="werte">Fertigkeiten</button>
+      <button type="button" role="tab" data-tab="regeln">Regeln</button>
+    </nav>
+    <div data-view="zug"><div id="turn"></div><div id="moves"></div></div>
+    <div data-view="zauber" id="spells"></div>
+    <div data-view="werte" id="skills"></div>
+    <div data-view="regeln"><input id="find" type="search" placeholder="Regel suchen, z. B. Vorteil oder liegend" aria-label="Regel suchen"><div id="rules"></div></div>
+  </main>
+</div>
+<div id="toast" role="status" hidden><span></span><button type="button" data-do="undo">Rückgängig</button></div>
+
+<script>
+{
+/* ==================== CHARAKTER: nur diesen Block ersetzen ==================== */
+const C = {
+  name: 'Netti', sub: 'Norah Nettelleave, Halbling, Schurke Stufe 3, Assassine',
+  key: 'netti-assistent',  // Speicherplatz im Browser, muss pro Charakter anders sein
+  hp: 20,                  // maximale Trefferpunkte
+  hd: [3, '1W8'],          // Trefferwürfel: Anzahl, Wurf pro Würfel
+  dc: 0,                   // Zauber-SG, 0 = kann nicht zaubern
+  grapple: 11,             // SG beim Packen: 8 + Übungsbonus + Stärke
+  speed: 9,                // Bewegung in Metern
+  stats: [['Rüstungsklasse', '14'], ['Hinterhalt', '2W6'], ['Angriff', '+7'], ['Initiative', '+3'], ['Bewegung', '9 m'], ['Passive Wahrn.', '15']]
+};
+
+// Alles zum Durchkreuzen, Reihenfolge = Anzeige. Netti hat nichts Begrenztes außer Trefferwürfeln, die kommen automatisch dazu.
+const TRACK = {};
+
+const SPELLS = [];
+
+// Eigene Angriffe und Merkmale. Die Standardaktionen (Rückzug, Ausweichen, Spurt …) ergänzt der Motor.
+const OWN = {
+  a: [
+    { id:'twin', n:'Kurzschwert und Dolch', en:'Nick', s:'Zwei Angriffe in einer Aktion. Gegner muss neben dir stehen.', x:'Zuerst das Kurzschwert: W20+7, bei Treffer 1W6+3 Stichschaden. Dann sofort der Dolch in der anderen Hand: W20+7, bei Treffer 1W4 Stichschaden, hier ohne +3. Deine Bonusaktion bleibt frei. Geht der erste Angriff daneben, kann der zweite noch den Hinterhältigen Angriff auslösen.' },
+    { id:'bow', n:'Kurzbogen', en:'Vex', s:'W20+7 zum Treffen, 1W6+3 Schaden. Bis 24 m.', x:'Bis 24 m normal, bis 96 m mit Nachteil. Steht ein Gegner direkt neben dir, hast du beim Schießen Nachteil. Triffst du, hat dein nächster Angriff auf dasselbe Ziel Vorteil, bis zum Ende deines nächsten Zugs. Damit klappt dann auch der Hinterhältige Angriff. Jeder Schuss kostet einen Pfeil.' },
+    { n:'Dolch werfen', s:'W20+7 zum Treffen, 1W4+3 Schaden. Bis 6 m.', x:'Bis 6 m normal, bis 18 m mit Nachteil. Steht ein Gegner direkt neben dir, hast du beim Werfen Nachteil. Hinterhältiger Angriff ist auch mit einem geworfenen Dolch möglich.' }
+  ],
+  b: [
+    { id:'hide', n:'Raffinierte Aktion: Verstecken', en:'Cunning Action', s:'W20+7 gegen 15. Geschafft: Dein nächster Angriff hat Vorteil.', x:'Du brauchst gute Deckung oder Dunkelheit, und kein Gegner darf dich sehen. Bei dir reicht es auch, wenn dich eine größere Person verdeckt. Merk dir dein Ergebnis: So hoch muss ein Gegner würfeln, um dich zu finden. Nach deinem Angriff bist du nicht mehr versteckt.' },
+    { id:'away', n:'Raffinierte Aktion: Rückzug', en:'Cunning Action', s:'Weggehen, ohne dass jemand nach dir schlägt.', x:'In diesem Zug löst deine Bewegung keine Gelegenheitsangriffe aus. Zuschlagen, Rückzug, weglaufen: Das geht alles in einem Zug.' },
+    { n:'Raffinierte Aktion: Spurt', en:'Cunning Action', s:'Nochmal 9 m laufen.', x:'Du bewegst dich in diesem Zug insgesamt bis zu 18 m und hast deine Aktion noch frei. Nimmst du als Aktion auch Spurt, sind es 27 m.' },
+    { id:'aim', n:'Ruhig zielen', en:'Steady Aim', s:'Dein nächster Angriff in diesem Zug hat Vorteil.', x:'Geht nur, wenn du dich in diesem Zug noch nicht bewegt hast. Danach kannst du dich bis zum Ende des Zugs nicht mehr bewegen. Der Vorteil reicht für den Hinterhältigen Angriff.' }
+  ],
+  re: [],
+  free: [  // Merkmale, die weder Aktion noch Bonusaktion noch Reaktion kosten
+    { id:'sneak', n:'Hinterhältiger Angriff', en:'Sneak Attack', s:'2W6 Schaden extra, einmal pro Zug.', x:'Du hast getroffen und dein Angriff hatte Vorteil: 2W6 Schaden dazu. Ohne Vorteil klappt es auch, wenn ein kampffähiger Freund direkt neben dem Ziel steht und du keinen Nachteil hast. Es gilt für alle deine Waffen. Bei einem kritischen Treffer würfelst du 4W6.' },
+    { id:'first', n:'Attentat', en:'Assassinate', s:'In der ersten Kampfrunde: Vorteil und 3 Schaden extra.', x:'Initiative würfelst du immer mit Vorteil: W20+3. In der ersten Runde hast du Vorteil auf Angriffe gegen alle, die noch nicht dran waren. Trifft in dieser Runde dein Hinterhältiger Angriff, zählst du nochmal 3 zum Schaden dazu.' },
+    { n:'Halblingsglück', en:'Luck', s:'Eine 1 auf dem W20 darfst du neu würfeln.', x:'Gilt für Angriffe, Fertigkeiten und Rettungswürfe, beliebig oft. Du musst das neue Ergebnis nehmen.' }
+  ]
+};
+
+// Situation, Empfehlung, id aus SPELLS oder OWN
+const WHEN = [
+  ['Der Kampf fängt gerade an', 'Attentat: Greif an, wer noch nicht dran war', 'first'],
+  ['Ein Freund steht neben dem Gegner', 'Hinterhältiger Angriff: 2W6 extra', 'sneak'],
+  ['Kein Freund ist in der Nähe', 'Stehen bleiben, ruhig zielen, schießen', 'aim'],
+  ['Ich stehe direkt vor einem Gegner', 'Kurzschwert und Dolch: zwei Angriffe', 'twin'],
+  ['Ein Gegner klebt an mir', 'Zuschlagen, dann Rückzug und weg', 'away'],
+  ['Deckung ist in der Nähe', 'Schießen, verstecken, nächster Schuss mit Vorteil', 'hide']
+];
+
+// Attribut, Modifikator, [Name, fertiger Wert, wofür, 1 = geübt]. Alle 18 Fertigkeiten und 6 Rettungswürfe müssen drinstehen.
+const SKILLS = [
+  ['Geschicklichkeit 16', 3, [['Heimlichkeit', 7, 'Schleichen und verstecken', 1], ['Akrobatik', 7, 'Balancieren, Saltos, sich befreien', 1], ['Fingerfertigkeit', 5, 'Taschendiebstahl, Tricks mit den Händen', 1]]],
+  ['Weisheit 13', 1, [['Wahrnehmung', 5, 'Etwas sehen, hören oder riechen', 1], ['Motiv erkennen', 1, 'Merken, ob jemand lügt'], ['Heilkunde', 1, 'Sterbende stabilisieren, Krankheiten erkennen'], ['Mit Tieren umgehen', 1, 'Tiere beruhigen und lenken'], ['Überlebenskunst', 1, 'Spuren lesen, Nahrung finden']]],
+  ['Charisma 14', 2, [['Täuschen', 6, 'Lügen, bluffen, sich verkleiden', 1], ['Überzeugen', 2, 'Leute ehrlich für etwas gewinnen, verhandeln'], ['Auftreten', 2, 'Musik und Schauspiel'], ['Einschüchtern', 2, 'Drohen und unter Druck setzen']]],
+  ['Intelligenz 12', 1, [['Nachforschungen', 5, 'Hinweise finden und kombinieren', 1], ['Arkane Kunde', 1, 'Wissen über Magie'], ['Geschichte', 1, 'Wissen über früher'], ['Naturkunde', 1, 'Pflanzen, Tiere, Wetter'], ['Religion', 1, 'Götter, Rituale, Symbole']]],
+  ['Stärke 12', 1, [['Athletik', 1, 'Klettern, springen, schwimmen']]],
+  ['Rettungswürfe', null, [['Geschicklichkeit', 5, 'Feuerbällen und Fallen ausweichen', 1], ['Charisma', 4, '', 1], ['Intelligenz', 3, '', 1], ['Weisheit', 3, 'Gegen Verängstigung mit Vorteil', 1], ['Stärke', 3, '', 1], ['Konstitution', 0, 'Gift aushalten']]]
+];
+
+const FEATURES = [
+  ['Hinterhältiger Angriff', 'Einmal pro Zug 2W6 Schaden extra, wenn du triffst und Vorteil hattest. Oder wenn ein kampffähiger Freund neben dem Ziel steht und du keinen Nachteil hast.'],
+  ['Attentat', 'Vorteil auf Initiative. In der ersten Runde Vorteil gegen alle, die noch nicht dran waren, und 3 Schaden extra beim Hinterhältigen Angriff.'],
+  ['Raffinierte Aktion', 'Verstecken, Rückzug oder Spurt kosten dich nur eine Bonusaktion.'],
+  ['Ruhig zielen', 'Bonusaktion: Vorteil auf den nächsten Angriff in diesem Zug. Dafür bewegst du dich in diesem Zug gar nicht.'],
+  ['Waffenmeisterschaft', 'Mit dem Dolch gehört der zweite Angriff zur Aktion, die Bonusaktion bleibt frei. Ein Treffer mit dem Kurzbogen gibt dir Vorteil auf den nächsten Angriff gegen dasselbe Ziel. Nach jeder langen Rast darfst du dir zwei andere Waffenarten aussuchen, zum Beispiel das Kurzschwert mit derselben Wirkung wie der Kurzbogen.'],
+  ['Expertise', 'Doppelter Übungsbonus auf Heimlichkeit, Akrobatik, Wahrnehmung, Täuschen und Nachforschungen. Ist bei den Werten schon eingerechnet.'],
+  ['Rüstungsklasse 14', 'Lederrüstung 11 + 3 Geschicklichkeit.'],
+  ['Halblingsglück', 'Würfelst du mit dem W20 eine 1, darfst du neu würfeln. Das neue Ergebnis zählt.'],
+  ['Tapfer', 'Vorteil auf Rettungswürfe gegen Verängstigung.'],
+  ['Halblingsgewandtheit', 'Du darfst durch das Feld einer größeren Kreatur laufen, aber nicht darin stehen bleiben.'],
+  ['Von Natur aus heimlich', 'Du kannst dich schon verstecken, wenn dich nur eine größere Kreatur verdeckt, zum Beispiel ein Freund.'],
+  ['Werkzeuge und Sprachen', 'Geübt mit Diebeswerkzeug, Verkleidungsausrüstung und Giftmischerausrüstung. Diebessprache: geheime Zeichen und Wörter, die nur Eingeweihte verstehen.'],
+  ['Deine Rolle', 'Du gibst dich als Kind aus, damit dich alle unterschätzen. Dazu passen Täuschen und die Verkleidungsausrüstung. Und du kannst das Stehlen nicht lassen.'],
+  ['Noch auszuwählen', 'Hintergrund mit seinem Talent und eine weitere Sprache, die du zur Diebessprache dazubekommst. In den Werten hier noch nicht enthalten.']
+];
+/* ==================== ENDE CHARAKTER: ab hier für alle gleich ==================== */
+
+const ICON = {
+  spark: '<path d="M11 4.5c.6 5.4 2.6 7.4 8 8-5.4.6-7.4 2.6-8 8-.6-5.4-2.6-7.4-8-8 5.4-.6 7.4-2.6 8-8z"/><circle cx="19.5" cy="4.5" r="1.8"/>',
+  note: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/>',
+  flame: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5.500C9 10 10 11 11 11c1-2 0-5 1-8z"/>',
+  die: '<path d="M12 2.5 20.5 14 12 21.5 3.5 14z"/><path d="M3.5 14h17"/>',
+  move: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  act: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',
+  bon: '<path d="M12 5v14M5 12h14"/>',
+  re: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>'
+};
+const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const plus = n => (n < 0 ? '−' : '+') + Math.abs(n);
+const val = name => plus(SKILLS.flatMap(g => g[2]).find(s => s[0] === name)[1]);
+const m = x => String(x).replace('.', ',') + ' m';
+const spell = id => SPELLS.find(s => s.id === id);
+TRACK.hd = { t: 'Trefferwürfel', n: C.hd[0], icon: 'die', col: '--hd', one: 'Trefferwürfel', msg: `Würfle ${C.hd[1]}, trag die Zahl oben ein und drück Heilen.` };
+const SLOTS = Object.keys(TRACK).filter(k => /^s\d$/.test(k)).map(k => +k[1]);
+const COST = { a: 'Aktion', b: 'Bonusaktion', re: 'Reaktion' };
+
+/* ---------- Für alle gleich: Aktionen und Regeln ---------- */
+const MOVES = [
+  ['a', 'Aktion', 'eine pro Zug', [
+    ...(SPELLS.length ? [{ n:'Zauber wirken', s:'Alle Zauber mit Aktion stehen im Reiter Zauber.', tab:'zauber' }] : []),
+    ...OWN.a,
+    { n:'Rückzug', en:'Disengage', s:'Weggehen, ohne dass jemand nach dir schlägt.', x:'In diesem Zug löst deine Bewegung keine Gelegenheitsangriffe aus. Gut, wenn du umzingelt bist und wenig Trefferpunkte hast.' },
+    { n:'Ausweichen', en:'Dodge', s:'Angriffe auf dich haben Nachteil.', x:'Gilt bis zum Beginn deines nächsten Zugs, solange du den Angreifer siehst. Du hast außerdem Vorteil auf Geschicklichkeitsrettungswürfe.' },
+    { n:'Spurt', en:'Dash', s:`Nochmal ${m(C.speed)} laufen.`, x:`Du bewegst dich in diesem Zug insgesamt bis zu ${m(C.speed * 2)}.` },
+    { n:'Helfen', en:'Help', s:'Ein Freund bekommt Vorteil.', x:'Entweder auf den nächsten Angriff gegen einen Gegner, der neben dir steht, oder auf einen Fertigkeitswurf, in dem du selbst geübt bist.' },
+    { n:'Verstecken', en:'Hide', s:`Heimlichkeit W20${val('Heimlichkeit')} gegen 15.`, x:'Du brauchst gute Deckung oder Dunkelheit, und kein Gegner darf dich sehen. Geschafft: Dein nächster Angriff hat Vorteil, Angriffe auf dich haben Nachteil. Es endet, wenn du angreifst, laut wirst oder einen Zauber mit Stimme wirkst.' },
+    { n:'Beeinflussen', en:'Influence', s:'Jemanden überreden, täuschen oder einschüchtern.', x:`Deine Werte: Überzeugen ${val('Überzeugen')}, Täuschen ${val('Täuschen')}, Einschüchtern ${val('Einschüchtern')}. Sag zuerst, was dein Charakter sagt oder tut, dann würfle. Üblich ist 15 oder mehr. Klappt es nicht, hilft dieselbe Bitte erst nach 24 Stunden wieder.` },
+    { n:'Packen oder schubsen', en:'Grapple, Shove', s:'Jemanden festhalten, wegstoßen oder umwerfen.', x:`Der Gegner würfelt Stärke oder Geschicklichkeit gegen ${C.grapple}. Misslungen: Du hältst ihn fest (seine Bewegung ist 0), schiebst ihn 1,5 m weg oder wirfst ihn um.` },
+    { n:'Vorbereiten', en:'Ready', s:'Auf etwas warten und dann reagieren.', x:'Du legst einen Auslöser fest, z. B. „Wenn die Tür aufgeht, greife ich an“. Tritt er ein, nutzt du dafür deine Reaktion.' },
+    { n:'Gegenstand benutzen', en:'Utilize', s:'Hebel ziehen, Tür verrammeln, Gerät bedienen.', x:'Eine Kleinigkeit pro Zug ist gratis, z. B. eine Tür öffnen. Für mehr brauchst du die Aktion.' }
+  ]],
+  ['b', 'Bonusaktion', 'eine pro Zug', [...OWN.b,
+    { n:'Heiltrank trinken', en:'Potion of Healing', s:'Selbst trinken oder jemandem neben dir geben.', x:'Der einfache Heiltrank heilt 2W4+2 Trefferpunkte. Trag die Zahl links ein und drück Heilen.' }]],
+  ['re', 'Reaktion', 'eine pro Runde, auch wenn du nicht dran bist', [...OWN.re,
+    { n:'Gelegenheitsangriff', en:'Opportunity Attack', s:'Ein Gegner läuft von dir weg: einmal zuschlagen.', x:'Wenn ein Gegner, den du siehst, deine Nahkampfreichweite verlässt, darfst du sofort einmal im Nahkampf angreifen. Hat er Rückzug genutzt, geht das nicht.' }]],
+  ['', 'Ohne Aktion', 'kostet nichts von deinem Zug', OWN.free]
+];
+const MOVE = {};
+MOVES.forEach(([use, , , list]) => list.forEach(o => { o.use = use; o.id ||= 'm' + Object.keys(MOVE).length; MOVE[o.id] = o; }));
+
+const RULES = [
+  ['Grundlagen', [
+    ['So würfelst du', 'W20 plus deinen Wert. Erreichst du die Zahl der Spielleitung oder mehr, klappt es. Üblich: 10 leicht, 15 mittel, 20 schwer.'],
+    ['Vorteil und Nachteil', 'Vorteil: zwei W20, der höhere zählt. Nachteil: zwei W20, der niedrigere zählt. Hast du beides, heben sie sich auf.'],
+    ['Angriff und kritischer Treffer', 'W20 plus Bonus gegen die Rüstungsklasse. Eine gewürfelte 20 trifft immer, und du würfelst alle Schadenswürfel doppelt. Eine 1 verfehlt immer.'],
+    C.dc && [`Zauber-SG ${C.dc}`, 'Diese Zahl müssen Gegner beim Rettungswurf gegen deine Zauber erreichen.'],
+    SLOTS.length && ['Zauberplatz', 'Jeder Zauber ab Grad 1 kostet einen Platz. Einen Zauber darfst du auch mit einem Platz von höherem Grad wirken. Zaubertricks kosten nichts. Pro Zug darfst du nur einen Zauberplatz ausgeben.'],
+    SPELLS.length && ['Konzentration', `Nur ein Konzentrationszauber gleichzeitig. Ein neuer beendet den alten. Nimmst du Schaden, würfle W20${val('Konstitution')} gegen 10 oder den halben Schaden, der höhere Wert zählt. Misslungen, bei 0 TP oder handlungsunfähig: Der Zauber endet.`],
+    ['Reichweite und Felder', 'Ein Feld sind 1,5 m. „Neben dir“ heißt: auf einem angrenzenden Feld.'],
+    ['Heldenhafte Inspiration', 'Vergibt die Spielleitung für gute Ideen. Du darfst einen Würfel direkt nach dem Wurf neu würfeln und musst das neue Ergebnis nehmen. Mehr als eine kannst du nicht aufheben. Nicht verwechseln mit der Bardischen Inspiration.'],
+    ['Deckung', 'Halbe Deckung: +2 auf Rüstungsklasse und Geschicklichkeitsrettungswürfe. Dreiviertel: +5. Volle Deckung: kann nicht direkt angegriffen werden.']
+  ].filter(Boolean)],
+  [`Was ${C.name} besonders macht`, FEATURES],
+  ['Rast und Sterben', [
+    ['Kurze Rast', `1 Stunde. Du darfst Trefferwürfel ausgeben: pro Würfel ${C.hd[1]} Trefferpunkte zurück.`],
+    ['Lange Rast', '8 Stunden, davon mindestens 6 Stunden Schlaf. Danach ist alles wieder voll: Trefferpunkte, Trefferwürfel und alle Kacheln. Du brauchst mindestens 1 TP, und bis zur nächsten langen Rast müssen 16 Stunden vergehen.'],
+    ['0 Trefferpunkte', 'Du bist bewusstlos. Zu Beginn jedes deiner Züge: W20 ohne Bonus. Ab 10 ein Erfolg, darunter ein Fehler. 3 Erfolge: stabil. 3 Fehler: tot. Eine 1 zählt als zwei Fehler. Eine 20 gibt 1 TP zurück. Jede Heilung weckt dich sofort.'],
+    ['Freund stabilisieren', `Aktion Helfen, dann Heilkunde W20${val('Heilkunde')} gegen 10. Geschafft: Er stirbt nicht mehr, bleibt aber bewusstlos. Jede Heilung ist besser, denn sie weckt ihn auf.`],
+    ['Schaden bei 0 Trefferpunkten', `Jeder Schaden ist ein Fehler, ein kritischer Treffer sind zwei. Ist der Schaden so hoch wie dein Maximum (${C.hp}), stirbst du sofort.`]
+  ]],
+  ['Zustände', [
+    ['Bezaubert', 'Du kannst den Verursacher nicht angreifen. Er hat Vorteil, wenn er dich sozial beeinflusst.'],
+    ['Verängstigt', 'Nachteil auf Angriffe und Attributswürfe, solange du die Quelle siehst. Du kannst nicht freiwillig näher heran.'],
+    ['Liegend', 'Du kannst nur kriechen oder für die halbe Bewegung aufstehen. Deine Angriffe haben Nachteil. Angriffe auf dich: aus 1,5 m Vorteil, von weiter weg Nachteil.'],
+    ['Handlungsunfähig', 'Keine Aktion, Bonusaktion oder Reaktion. Konzentration endet. Du kannst nicht sprechen.'],
+    ['Gepackt', `Bewegung 0. Nachteil auf Angriffe gegen alle außer den, der dich packt. Befreien: Aktion, Athletik ${val('Athletik')} oder Akrobatik ${val('Akrobatik')}.`],
+    ['Festgesetzt', 'Bewegung 0. Angriffe auf dich haben Vorteil, deine Nachteil. Nachteil auf Geschicklichkeitsrettungswürfe.'],
+    ['Vergiftet', 'Nachteil auf Angriffe und Attributswürfe.'],
+    ['Blind', 'Du siehst nichts. Angriffe auf dich haben Vorteil, deine Nachteil.'],
+    ['Taub', 'Du hörst nichts. Alles, was Hören braucht, misslingt.'],
+    ['Unsichtbar', 'Deine Angriffe haben Vorteil, Angriffe auf dich Nachteil. Vorteil auf Initiative.'],
+    ['Betäubt', 'Handlungsunfähig. Rettungswürfe auf Stärke und Geschicklichkeit misslingen. Angriffe auf dich haben Vorteil.'],
+    ['Gelähmt', 'Wie betäubt, dazu Bewegung 0. Treffer aus 1,5 m sind immer kritisch.'],
+    ['Versteinert', 'Zu Stein geworden: handlungsunfähig, Bewegung 0, Angriffe auf dich haben Vorteil. Rettungswürfe auf Stärke und Geschicklichkeit misslingen. Dafür nimmst du nur halben Schaden.'],
+    ['Bewusstlos', 'Handlungsunfähig und liegend, du lässt alles fallen. Rettungswürfe auf Stärke und Geschicklichkeit misslingen. Angriffe auf dich haben Vorteil, Treffer aus 1,5 m sind kritisch.'],
+    ['Erschöpfung', 'Pro Stufe −2 auf alle W20-Würfe und 1,5 m weniger Bewegung. Bei Stufe 6 stirbst du. Eine lange Rast senkt sie um 1.']
+  ]]
+];
+
+/* ---------- Zustand ---------- */
+const fresh = () => {
+  const f = { hp: C.hp, conc: null, check: 0, ok: 0, bad: 0, turn: { mv: false, a: false, b: false, re: false, slot: false } };
+  for (const k in TRACK) f[k] = TRACK[k].pool ? TRACK[k].n : Array(TRACK[k].n).fill(false);
+  return f;
+};
+let S = fresh(), past = [], tab = 'zug';
+try {
+  const o = JSON.parse(localStorage.getItem(C.key)) || {}, f = fresh();
+  for (const k in f) if (typeof o[k] === typeof f[k] && (!Array.isArray(f[k]) || o[k].length === f[k].length)) f[k] = o[k];
+  f.conc = spell(o.conc) ? o.conc : null;
+  f.hp = Math.min(C.hp, Math.max(0, f.hp | 0));
+  for (const k in TRACK) if (TRACK[k].pool) f[k] = Math.min(TRACK[k].n, Math.max(0, f[k] | 0));
+  S = f;
+} catch {}
+
+const $ = id => document.getElementById(id);
+const left = k => TRACK[k].pool ? S[k] : S[k].filter(x => !x).length;
+let timer;
+function say(text) {
+  $('toast').firstElementChild.textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 7000);
+}
+// Jede Änderung läuft hier durch: merken, ausführen, speichern, zeichnen, melden.
+function change(fn) {
+  const before = JSON.stringify(S), msg = fn();
+  if (JSON.stringify(S) !== before) { past.push(before); if (past.length > 100) past.shift(); }
+  save(); if (msg) say(msg);
+}
+function save() { try { localStorage.setItem(C.key, JSON.stringify(S)); } catch {} draw(); }
+function undo() { if (!past.length) return; S = JSON.parse(past.pop()); save(); $('toast').hidden = true; }
+
+function spend(k) {
+  if (!left(k)) return false;
+  if (TRACK[k].pool) S[k]--; else S[k][S[k].indexOf(false)] = true;
+  return true;
+}
+function refill(k, n) {
+  if (TRACK[k].pool) S[k] = Math.min(TRACK[k].n, S[k] + n);
+  else while (n-- && S[k].includes(true)) S[k][S[k].lastIndexOf(true)] = false;
+}
+function useTurn(t) {
+  if (!COST[t]) return '';
+  const was = S.turn[t]; S.turn[t] = true;
+  return was ? ` Achtung: Deine ${COST[t]} war schon verbraucht.` : '';
+}
+function concentrate(s) {
+  if (!s.k) return '';
+  const old = S.conc; S.conc = s.id; S.check = 0;
+  return old ? ` ${spell(old).n} ist damit beendet.` : '';
+}
+function cast(id, k) {
+  const s = spell(id);
+  let msg = `${s.n} gewirkt.`;
+  if (k) {
+    if (!spend(k)) return `${TRACK[k].t}: nichts mehr frei.`;
+    msg += ` ${TRACK[k].t}: noch ${left(k)} von ${TRACK[k].n}.`;
+    if (/^s\d$/.test(k)) { if (S.turn.slot) msg += ' Achtung: Pro Zug ist nur ein Zauberplatz erlaubt.'; S.turn.slot = true; }
+  }
+  return msg + useTurn(s.t) + concentrate(s);
+}
+function amount() {
+  const v = $('amt').value.trim(), n = Number(v);
+  if (!/^\d{1,3}$/.test(v) || !n) { say('Trag zuerst eine Zahl ein.'); $('amt').focus(); return 0; }
+  $('amt').value = ''; return n;
+}
+function hurt(n) {
+  if (S.hp === 0) {
+    if (S.ok === 3) S.ok = S.bad = 0; // Schaden beendet Stabil
+    S.bad = n >= C.hp ? 3 : Math.min(3, S.bad + 1);
+    return S.bad === 3 ? `Drei Fehler: ${C.name} stirbt.` : 'Schaden bei 0 TP: ein Fehler. War es ein kritischer Treffer, trag noch einen ein.';
+  }
+  const over = n - S.hp;
+  S.hp = Math.max(0, -over);
+  if (S.hp === 0) {
+    const c = S.conc; S.conc = null; S.check = 0; S.ok = 0; S.bad = over >= C.hp ? 3 : 0;
+    return S.bad ? `So viel Schaden auf einmal: ${C.name} stirbt sofort.` : `${C.name} ist bewusstlos.` + (c ? ` ${spell(c).n} endet.` : '');
+  }
+  if (S.conc) S.check = Math.min(30, Math.max(10, Math.floor(n / 2)));
+  return `${n} Schaden. Noch ${S.hp} Trefferpunkte.`;
+}
+function heal(n) {
+  const woke = S.hp === 0;
+  S.hp = Math.min(C.hp, S.hp + n); S.ok = S.bad = 0;
+  return `Geheilt auf ${S.hp} von ${C.hp}.` + (woke ? ` ${C.name} ist wieder wach.` : '');
+}
+function death(r) {
+  if (r === '20') return heal(1);
+  if (r === 'ok') S.ok = Math.min(3, S.ok + 1); else S.bad = Math.min(3, S.bad + (r === '1' ? 2 : 1));
+  return S.bad === 3 ? `Drei Fehler: ${C.name} stirbt.` : S.ok === 3 ? `Drei Erfolge: ${C.name} ist stabil.` : `${S.ok} Erfolge, ${S.bad} Fehler.`;
+}
+
+/* ---------- Zeichnen ---------- */
+const tile = (on, icon, col, label, act, name) =>
+  `<button type="button" class="tile" style="--c:var(${col})" aria-pressed="${on}" aria-label="${name}: ${label}" data-do="${act}">${svg(icon)}${label}</button>`;
+const tracker = k => {
+  const t = TRACK[k];
+  return `<div class="head"><h2>${t.t}</h2><span>${left(k)} von ${t.n} übrig</span></div>` + (t.pool
+    ? `<div class="row">${[-5, -1, 1].map(n => `<button type="button" data-do="pool ${k} ${n}" aria-label="${t.t} ${plus(n)}"${(n < 0 ? S[k] < -n : S[k] >= t.n) ? ' disabled' : ''}>${plus(n)}</button>`).join('')}</div>`
+    : `<div class="tiles">${S[k].map((u, i) => tile(u, t.icon, t.col, u ? 'Benutzt' : 'Bereit', `tile ${k} ${i}`, `${t.one} ${i + 1}`)).join('')}</div>`);
+};
+function draw() {
+  const typed = $('amt')?.value || '', foc = document.activeElement?.dataset?.do;
+  const c = spell(S.conc), dying = S.hp === 0;
+  $('status').className = 'panel' + (S.hp <= C.hp / 3 ? ' low' : '');
+  $('status').innerHTML = `
+    <div class="hp"><b>${S.hp}</b><span>von ${C.hp} Trefferpunkten</span></div>
+    <div class="bar"><i style="width:${S.hp / C.hp * 100}%"></i></div>
+    <form class="row" id="hpform"><input id="amt" inputmode="numeric" autocomplete="off" placeholder="Zahl" aria-label="Schaden oder Heilung">
+      <button type="submit" data-do="hurt">Schaden</button><button type="button" data-do="heal">Heilen</button></form>
+    ${dying ? `<div class="box alarm"><h2>${C.name} ist ${S.bad === 3 ? 'tot' : S.ok === 3 ? 'stabil' : 'bewusstlos'}</h2>
+      <p class="mute">${S.bad === 3 ? 'Sprich mit der Spielleitung, was jetzt möglich ist.' : S.ok === 3 ? 'Du würfelst nicht mehr. Jede Heilung weckt dich.' : 'Würfle in jedem deiner Züge einen W20 ohne Bonus.'}</p>
+      <p>Erfolge ${S.ok} von 3, Fehler ${S.bad} von 3</p>
+      ${S.bad < 3 && S.ok < 3 ? `<div class="row"><button type="button" data-do="death ok">10 bis 19</button><button type="button" data-do="death no">2 bis 9</button><button type="button" data-do="death 1">1</button><button type="button" data-do="death 20">20</button></div>` : ''}</div>` : ''}
+    ${S.check && c ? `<div class="box alarm"><h2>Konzentration halten</h2><p>Würfle W20${val('Konstitution')}. Du brauchst <b>${S.check}</b> oder mehr, sonst endet ${c.n}.</p>
+      <div class="row"><button type="button" data-do="keep">Geschafft</button><button type="button" data-do="lose">Misslungen</button></div></div>`
+    : !SPELLS.some(s => s.k) ? '' : `<div class="box${c ? ' on' : ''}">${c ? `<p>Konzentration auf <b>${c.n}</b><br><span class="mute">${c.d}</span></p>
+      <div class="row">${c.again ? `<button type="button" data-do="again">${c.again[0]}</button>` : ''}<button type="button" data-do="lose">Beenden</button></div>` : '<p class="mute">Keine Konzentration aktiv</p>'}</div>`}
+    ${Object.keys(TRACK).map(tracker).join('')}
+    <div class="rest"><button type="button" data-do="short">${svg('sun')}Kurze Rast</button><button type="button" data-do="long">${svg('moon')}Lange Rast</button></div>`;
+  $('amt').value = typed;
+
+  const T = [['mv', 'move', '--hd', 'Bewegung'], ['a', 'act', '--l1', 'Aktion'], ['b', 'bon', '--insp', 'Bonusaktion'], ['re', 're', '--l2', 'Reaktion']];
+  $('turn').innerHTML = `<div class="head" style="margin-top:0"><h2>Was habe ich noch?</h2><span>Antippen, wenn benutzt</span></div>
+    <div class="tiles">${T.map(([k, i, col, n]) => tile(S.turn[k], i, col, n, 'turn ' + k, S.turn[k] ? 'Benutzt' : 'Frei')).join('')}</div>
+    <div class="row" style="margin-top:12px"><button type="button" class="solid" data-do="new">Neuer Zug</button></div>`;
+
+  document.querySelectorAll('[data-need]').forEach(b => b.disabled = !left(b.dataset.need));
+  $('undo').disabled = !past.length;
+  if (foc) document.querySelector(`[data-do="${foc}"]`)?.focus({ preventScroll: true });
+}
+
+document.title = C.name + ' Assistent';
+$('name').innerHTML = `${C.name}<small>${C.sub}</small>`;
+$('stats').innerHTML = C.stats.map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+
+function castButtons(s) {
+  const btn = (k, text, first) => `<button type="button"${first ? ' class="solid"' : ''}${k ? ` data-need="${k}"` : ''} data-do="cast ${s.id} ${k}">${text}</button>`;
+  const free = s.free ? btn(s.free, `Mit ${TRACK[s.free].one}`, !s.g) : '';
+  if (!s.g) return free || btn('', 'Wirken, kostenlos', true);
+  return SLOTS.filter(l => l >= s.g).filter((l, i) => !i || s.up?.[l]).map((l, i) => btn('s' + l, `${i ? 'Mit' : 'Wirken mit'} Grad ${l}${s.up?.[l] ? ': ' + s.up[l] : ''}`, !i)).join('')
+    + free + (s.rit ? `<button type="button" data-do="ritual ${s.id}">Als Ritual, kostenlos</button>` : '');
+}
+const spellHTML = s => `<details id="it-${s.id}"><summary><b>${s.n}</b>${s.en ? `<em>${s.en}</em>` : ''}<span class="tag ${s.t}">${COST[s.t] || s.t}</span>${s.k ? '<span class="tag k">Konzentration</span>' : ''}<p>${s.s}</p></summary>
+  <div class="in"><div class="facts"><div><span>Reichweite:</span> ${s.r}</div><div><span>Dauer:</span> ${s.d}</div><div><span>Rettungswurf:</span> ${s.sv}</div><div><span>Braucht:</span> ${s.c}</div></div>
+  <ol>${s.how.map(h => `<li>${h}</li>`).join('')}</ol><p class="tip">${s.tip}</p><div class="row">${castButtons(s)}</div></div></details>`;
+$('spells').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].filter(g => SPELLS.some(s => s.g === g)).map(g => `<h3>${g ? 'Grad ' + g : 'Zaubertricks, beliebig oft'}</h3><div>${SPELLS.filter(s => s.g === g).map(spellHTML).join('')}</div>`).join('');
+document.querySelector('[data-tab=zauber]').hidden = !SPELLS.length;
+
+const moveButton = o => o.tab ? `<button type="button" data-do="tab ${o.tab}">Zu den Zaubern</button>`
+  : o.open ? `<button type="button" data-do="open ${o.open}">Zauber öffnen</button>`
+  : o.res ? `<button type="button" class="solid" data-need="${o.res}" data-do="use ${o.id}">Einsetzen</button>`
+  : o.use ? `<button type="button" data-do="use ${o.id}">${COST[o.use]} benutzen</button>` : '';
+$('moves').innerHTML = (WHEN.length ? `<h3 style="margin-top:26px">Was mache ich, wenn …</h3><div class="when">${WHEN.map(([a, b, id]) => `<button type="button" data-do="open ${id}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>` : '')
+  + MOVES.filter(g => g[3].length).map(([, t, sub, list]) => `<h3>${t} <span class="mute" style="font-weight:400">${sub}</span></h3><div>${list.map(o => `<details id="it-${o.id}"><summary><b>${o.n}</b>${o.en ? `<em>${o.en}</em>` : ''}<p>${o.s}</p></summary><div class="in">${o.x ? `<p>${o.x}</p>` : ''}<div class="row">${moveButton(o)}</div></div></details>`).join('')}</div>`).join('');
+
+$('skills').innerHTML = `<p class="mute" style="margin-bottom:16px">Würfle W20 und zähle den Wert dazu. Orange heißt: Darin ist ${C.name} geübt.</p><div class="skills">${SKILLS.map(([t, mod, l]) => `<div><div class="head" style="margin-top:0"><h2>${t}</h2>${mod === null ? '' : `<span>${plus(mod)}</span>`}</div>${l.map(([n, v, d, on]) => `<div class="sk${on ? ' on' : ''}"><span>${n}</span><b>${plus(v)}</b>${d ? `<small>${d}</small>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
+
+$('rules').innerHTML = RULES.map(([t, l]) => `<section><h3>${t}</h3><div>${l.map(([n, x]) => `<details><summary><b>${n}</b></summary><div class="in"><p>${x}</p></div></details>`).join('')}</div></section>`).join('') + '<p id="none" class="mute" hidden>Dazu steht hier nichts. Frag die Spielleitung.</p>';
+
+function show(t) {
+  tab = t;
+  document.querySelectorAll('[data-view]').forEach(v => v.hidden = v.dataset.view !== t);
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  document.querySelector('main').scrollTop = 0;
+}
+
+/* ---------- Bedienung ---------- */
+const DO = {
+  undo,
+  tile: (k, i) => change(() => { S[k][i] = !S[k][i]; return S[k][i] && TRACK[k].msg; }),
+  pool: (k, n) => change(() => { S[k] = Math.min(TRACK[k].n, Math.max(0, S[k] + +n)); }),
+  turn: k => change(() => { S.turn[k] = !S.turn[k]; }),
+  use: id => change(() => {
+    const o = MOVE[id];
+    if (o.res && !spend(o.res)) return `${TRACK[o.res].t}: nichts mehr übrig.`;
+    return ((o.say || TRACK[o.res]?.msg || '') + useTurn(o.use)).trim();
+  }),
+  new: () => change(() => { S.turn = fresh().turn; return 'Neuer Zug: Bewegung, Aktion, Bonusaktion und Reaktion sind frei.'; }),
+  cast: (id, k) => change(() => cast(id, k)),
+  ritual: id => change(() => `${spell(id).n} als Ritual, kostet keinen Platz.` + concentrate(spell(id))),
+  again: () => change(() => { const [, t, text] = spell(S.conc).again; return text + useTurn(t); }),
+  keep: () => change(() => { S.check = 0; return 'Konzentration gehalten.'; }),
+  lose: () => change(() => { const n = spell(S.conc).n; S.conc = null; S.check = 0; return `${n} ist beendet.`; }),
+  hurt: () => { const n = amount(); if (n) change(() => hurt(n)); },
+  heal: () => { const n = amount(); if (n) change(() => heal(n)); },
+  death: r => change(() => death(r)),
+  short: () => change(() => {
+    const got = Object.keys(TRACK).filter(k => TRACK[k].short && left(k) < TRACK[k].n);
+    got.forEach(k => refill(k, TRACK[k].short));
+    return 'Kurze Rast.' + (got.length ? ` Aufgefüllt: ${got.map(k => TRACK[k].t).join(', ')}.` : '')
+      + (left('hd') ? ` Zum Heilen einen Trefferwürfel antippen, ${C.hd[1]} würfeln und als Heilung eintragen.` : ' Keine Trefferwürfel mehr. Erst eine lange Rast füllt sie auf.');
+  }),
+  long: () => change(() => { S = fresh(); return 'Lange Rast: Alles ist wieder voll.'; }),
+  tab: show,
+  open: id => { const d = $('it-' + id); show(d.closest('[data-view]').dataset.view); d.open = true; d.scrollIntoView({ block: 'center' }); d.firstElementChild.focus({ preventScroll: true }); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-do]');
+  if (b && b.type !== 'submit') { const [f, ...a] = b.dataset.do.split(' '); DO[f](...a); }
+});
+document.addEventListener('submit', e => { e.preventDefault(); DO.hurt(); });
+$('undo').onclick = undo;
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
+$('find').oninput = e => {
+  const q = e.target.value.trim().toLowerCase(); let hits = 0;
+  document.querySelectorAll('#rules section').forEach(s => {
+    let n = 0;
+    s.querySelectorAll('details').forEach(d => { const hit = d.textContent.toLowerCase().includes(q); d.hidden = !hit; d.open = !!q && hit; n += hit; });
+    s.hidden = !n; hits += n;
+  });
+  $('none').hidden = hits > 0;
+};
+show(tab); draw();
+}
+</script>
+</body>
+</html>
